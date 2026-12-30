@@ -2,6 +2,10 @@ name: Power BI Desktop E2E
 
 on:
   workflow_dispatch:
+    inputs:
+      isolated_r5:
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "templates/pbip-starter/**"
@@ -31,7 +35,8 @@ concurrency:
 jobs:
   desktop-e2e:
     name: Open PBIP in real Power BI Desktop
-    runs-on: windows-2025
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.isolated_r5 && github.ref == 'refs/heads/main' }}
+    runs-on: [self-hosted, Windows, X64, noteri]
     timeout-minutes: 20
     env:
       TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -97,3 +102,17 @@ jobs:
           "- Semantic engine: $($evidence.powerbi.semantic_engine_started)" | Add-Content $env:GITHUB_STEP_SUMMARY
           "- Local PBIP state: $($evidence.project.local_settings_created_count)" | Add-Content $env:GITHUB_STEP_SUMMARY
           "- Produção tocada: $($evidence.production_touched)" | Add-Content $env:GITHUB_STEP_SUMMARY
+
+  isolated-r5:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.isolated_r5 && github.ref == 'refs/heads/dev/33-siiac-r5-noteri' }}
+    runs-on: [self-hosted, Windows, X64, noteri]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          if ($env:COMPUTERNAME -ne 'Noteri' -or (git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Host ou versao incorreta' }
+          & ./scripts/r5_isolated.ps1
