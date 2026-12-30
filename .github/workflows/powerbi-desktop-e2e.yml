@@ -105,9 +105,14 @@ jobs:
 
   isolated-r5:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.isolated_r5 && github.ref == 'refs/heads/dev/33-siiac-r5-noteri' }}
-    runs-on: [self-hosted, Windows, X64, noteri]
+    runs-on: [self-hosted, Windows, X64, pc24x7]
     timeout-minutes: 45
     steps:
+      - name: Verify Noteri before checkout
+        shell: powershell
+        run: |
+          if ($env:RUNNER_NAME -ne 'Noteri' -or $env:COMPUTERNAME -ne 'Noteri') { throw 'NOTERI_REQUIRED' }
+          if ((Get-Process -Id $PID).SessionId -eq 0) { throw 'INTERACTIVE_SESSION_REQUIRED' }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
